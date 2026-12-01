@@ -1,0 +1,16 @@
+packages:
+  - "apps/*"
+  - "packages/*"
+
+onlyBuiltDependencies:
+  - esbuild
+  - sharp
+  - "@tailwindcss/oxide"
+  - unrs-resolver
+
+# Tailwind >=4.2 needs Node >=22.12 (require(esm)); pin 4.1 so any Node 20+/22 works.
+overrides:
+  tailwindcss: 4.1.18
+  "@tailwindcss/node": 4.1.18
+  "@tailwindcss/postcss": 4.1.18
+  "@tailwindcss/oxide": 4.1.18

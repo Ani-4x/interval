@@ -1,0 +1,272 @@
+@import "tailwindcss";
+
+@custom-variant dark (&:where(.dark, .dark *));
+
+/* ───────────────────────────── Tokens ─────────────────────────────
+   Neutral charcoal surfaces, hairline rules, one electric-blue accent.
+   Category hues are tuned per theme for contrast. */
+:root {
+  --bg: #f6f6f4;
+  --bg-elev: #efefec;
+  --surface: #ffffff;
+  --surface-2: #ececea;
+  --fg: #111316;
+  --fg-muted: #4a4f57;
+  --fg-faint: #6b7079;
+  --line: rgba(17, 19, 22, 0.09);
+  --line-strong: rgba(17, 19, 22, 0.17);
+  --accent: #1f5fe0;
+  --accent-2: #1f5fe0;
+  --accent-fg: #ffffff;
+  --pop: #1f5fe0;
+  --pop-fg: #ffffff;
+  --hot: #1f5fe0;
+  --shadow-ink: transparent;
+  --live: #0f8a4f;
+  --warn: #a35f00;
+  --danger: #d02f2f;
+  --noise-opacity: 0.03;
+
+  --cat-ai: #6d3fd6;
+  --cat-software: #1f5fe0;
+  --cat-opensource: #157a43;
+  --cat-security: #c8322f;
+  --cat-hardware: #9a5a06;
+  --cat-startups: #b0306e;
+  --cat-cloud: #0b7285;
+  --cat-bigtech: #4b5563;
+}
+
+.dark {
+  --bg: #0c0d0f;
+  --bg-elev: #111215;
+  --surface: #141518;
+  --surface-2: #1b1d21;
+  --fg: #eceef1;
+  --fg-muted: #a2a7b0;
+  --fg-faint: #6e737c;
+  --line: rgba(255, 255, 255, 0.07);
+  --line-strong: rgba(255, 255, 255, 0.13);
+  --accent: #5b8cff;
+  --accent-2: #5b8cff;
+  --accent-fg: #ffffff;
+  --pop: #3d74f5;
+  --pop-fg: #ffffff;
+  --hot: #5b8cff;
+  --shadow-ink: transparent;
+  --live: #3fd08a;
+  --warn: #f0b545;
+  --danger: #f26d6d;
+  --noise-opacity: 0.04;
+
+  --cat-ai: #a690f5;
+  --cat-software: #6f9eff;
+  --cat-opensource: #56cf8e;
+  --cat-security: #f07a74;
+  --cat-hardware: #e8b45a;
+  --cat-startups: #ec86b5;
+  --cat-cloud: #4cc5d8;
+  --cat-bigtech: #b7bdc7;
+}
+
+@theme inline {
+  --color-bg: var(--bg);
+  --color-bg-elev: var(--bg-elev);
+  --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
+  --color-fg: var(--fg);
+  --color-muted: var(--fg-muted);
+  --color-faint: var(--fg-faint);
+  --color-line: var(--line);
+  --color-line-strong: var(--line-strong);
+  --color-accent: var(--accent);
+  --color-accent-2: var(--accent-2);
+  --color-accent-fg: var(--accent-fg);
+  --color-live: var(--live);
+  --color-warn: var(--warn);
+  --color-danger: var(--danger);
+  --color-pop: var(--pop);
+  --color-pop-fg: var(--pop-fg);
+  --color-hot: var(--hot);
+
+  --font-sans: var(--font-body), ui-sans-serif, system-ui, sans-serif;
+  --font-mono: var(--font-mono-face), ui-monospace, SFMono-Regular, monospace;
+  --font-display: var(--font-body), ui-sans-serif, sans-serif;
+  /* Legacy alias: what used to be the serif headline face is now the display grotesk. */
+  --font-serif: var(--font-display);
+
+  --radius-sm: 6px;
+  --radius-md: 8px;
+  --radius-lg: 10px;
+
+  --animate-marquee: marquee var(--marquee-duration, 80s) linear infinite;
+  --animate-pulse-dot: pulse-dot 2s ease-out infinite;
+  --animate-shimmer: shimmer 1.6s ease-in-out infinite;
+  --animate-spin-slow: spin 18s linear infinite;
+  --animate-wiggle: wiggle 0.5s ease-in-out;
+}
+
+@keyframes wiggle {
+  0%, 100% { rotate: 0deg; }
+  25% { rotate: -6deg; }
+  75% { rotate: 6deg; }
+}
+
+@keyframes marquee {
+  from { transform: translateX(0); }
+  to { transform: translateX(-50%); }
+}
+
+@keyframes pulse-dot {
+  0% { box-shadow: 0 0 0 0 color-mix(in oklab, currentColor 55%, transparent); }
+  70% { box-shadow: 0 0 0 7px transparent; }
+  100% { box-shadow: 0 0 0 0 transparent; }
+}
+
+@keyframes shimmer {
+  0% { background-position: -200% 0; }
+  100% { background-position: 200% 0; }
+}
+
+/* ───────────────────────────── Base ───────────────────────────── */
+@layer base {
+  html {
+    color-scheme: light;
+    -webkit-text-size-adjust: 100%;
+  }
+  html.dark {
+    color-scheme: dark;
+  }
+  body {
+    background: var(--bg);
+    color: var(--fg);
+    font-family: var(--font-sans);
+    font-feature-settings: "ss01", "cv11";
+    -webkit-font-smoothing: antialiased;
+    text-rendering: optimizeLegibility;
+  }
+  ::selection {
+    background: color-mix(in oklab, var(--accent) 35%, transparent);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+    border-radius: 2px;
+  }
+  button:not(:disabled),
+  [role="button"]:not([aria-disabled="true"]) {
+    cursor: pointer;
+  }
+}
+
+/* ───────────────────────────── Utilities ───────────────────────────── */
+@layer components {
+  /* Fixed faint grain behind everything. */
+  .ambient {
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+  }
+  .ambient::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    opacity: var(--noise-opacity);
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='160' height='160'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 0 0.5  0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+
+  .font-display {
+    font-family: var(--font-display);
+  }
+
+  /* Highlighter-marker swipe behind inline text. */
+  .marker {
+    background: linear-gradient(100deg, transparent 0.15em, var(--pop) 0.15em, var(--pop) calc(100% - 0.1em), transparent calc(100% - 0.1em));
+    color: var(--pop-fg);
+    box-decoration-break: clone;
+    -webkit-box-decoration-break: clone;
+    padding: 0 0.12em;
+  }
+
+  /* Framed panel: hairline border, rounded. */
+  .sticker {
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+  }
+
+  .eyebrow {
+    font-family: var(--font-mono);
+    font-size: 0.6875rem;
+    font-weight: 500;
+    letter-spacing: 0.1em;
+    text-transform: uppercase;
+    color: var(--fg-faint);
+  }
+
+  /* Card grid: each child becomes a chunky card. (Name kept from the earlier hairline grid.) */
+  .ruled {
+    display: grid;
+    gap: 14px;
+  }
+  .ruled > * {
+    background: var(--surface);
+    border: 1px solid var(--line-strong);
+    border-radius: var(--radius-lg);
+  }
+
+  /* Interactive cards pop off the page on hover with a hard shadow in their category ink.
+     Uses the individual `translate` property so it composes with Framer Motion's inline transforms. */
+  .spotlight {
+    position: relative;
+    isolation: isolate;
+    transition:
+      border-color 0.2s ease,
+      background-color 0.2s ease;
+  }
+  .spotlight:hover,
+  .spotlight:focus-within {
+    border-color: color-mix(in oklab, var(--c, var(--accent)) 70%, transparent);
+  }
+
+  .skeleton {
+    border-radius: var(--radius-sm);
+    background: linear-gradient(90deg, var(--surface-2) 25%, color-mix(in oklab, var(--surface-2) 60%, var(--line-strong)) 50%, var(--surface-2) 75%);
+    background-size: 200% 100%;
+    animation: var(--animate-shimmer);
+  }
+
+  .link-underline {
+    background-image: linear-gradient(currentColor, currentColor);
+    background-size: 0% 1px;
+    background-position: 0 100%;
+    background-repeat: no-repeat;
+    transition: background-size 0.3s ease;
+  }
+  .group:hover .link-underline,
+  .link-underline:hover,
+  .link-underline:focus-visible {
+    background-size: 100% 1px;
+  }
+
+  .scrollbar-none {
+    scrollbar-width: none;
+  }
+  .scrollbar-none::-webkit-scrollbar {
+    display: none;
+  }
+
+  .tabular {
+    font-variant-numeric: tabular-nums;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.001ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.001ms !important;
+  }
+}

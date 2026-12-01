@@ -1,0 +1,71 @@
+name: CI
+
+on:
+  push:
+    branches: [main, master]
+  pull_request:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+# No job calls external news sources or AI providers: tests use local fixture servers, a fake LLM and
+# an in-memory database; ingestion is disabled in every smoke check.
+env:
+  INGEST_ENABLED: "false"
+  LLM_PROVIDER: none
+  EMBEDDING_PROVIDER: hash
+
+jobs:
+  check:
+    name: Typecheck, test, build, smoke
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm typecheck
+      - run: pnpm test
+      - run: pnpm build
+      - name: Smoke-test the built API (migrations + /api/ready + /api/health)
+        run: pnpm smoke
+      - name: Production-only install starts the API and web app
+        run: pnpm verify:prod
+
+  postgres:
+    name: Tests on PostgreSQL + pgvector
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      postgres:
+        image: pgvector/pgvector:pg17
+        env:
+          POSTGRES_USER: interval
+          POSTGRES_PASSWORD: interval
+          POSTGRES_DB: interval_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U interval -d interval_test"
+          --health-interval 5s --health-timeout 5s --health-retries 10
+    env:
+      TEST_DATABASE_URL: postgres://interval:interval@localhost:5432/interval_test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+      - run: pnpm install --frozen-lockfile
+      - name: Server test suite against PostgreSQL
+        run: pnpm --filter @interval/server test
+      - name: Built API against PostgreSQL
+        run: pnpm --filter @interval/server build && DATABASE_URL=$TEST_DATABASE_URL pnpm smoke

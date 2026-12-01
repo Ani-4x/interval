@@ -1,0 +1,57 @@
+{
+  "name": "@interval/server",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "dist",
+    "drizzle",
+    "scripts/smoke.mjs"
+  ],
+  "scripts": {
+    "dev": "tsx watch --clear-screen=false src/index.ts",
+    "build": "tsc --noEmit && tsup",
+    "start": "node dist/index.js",
+    "typecheck": "tsc --noEmit",
+    "test": "vitest run",
+    "smoke": "node scripts/smoke.mjs",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "tsx src/scripts/migrate.ts",
+    "db:seed": "tsx src/scripts/seed.ts",
+    "db:clear-demo": "tsx src/scripts/clear-demo.ts",
+    "db:reprocess": "tsx src/scripts/reprocess.ts",
+    "ingest": "tsx src/scripts/ingest.ts",
+    "backfill": "tsx src/scripts/backfill.ts",
+    "prod:migrate": "node dist/scripts/migrate.js",
+    "prod:ingest": "node dist/scripts/ingest.js",
+    "prod:backfill": "node dist/scripts/backfill.js"
+  },
+  "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
+    "@electric-sql/pglite": "^0.6.1",
+    "@electric-sql/pglite-pgvector": "0.1.1",
+    "@interval/shared": "workspace:*",
+    "compression": "^1.8.0",
+    "cors": "^2.8.5",
+    "dotenv": "^17.2.0",
+    "drizzle-orm": "^0.45.4",
+    "express": "^5.1.0",
+    "helmet": "^8.1.0",
+    "node-cron": "^4.2.0",
+    "pg": "^8.16.0",
+    "rss-parser": "^3.13.0",
+    "zod": "^4.1.0"
+  },
+  "devDependencies": {
+    "@types/compression": "^1.8.1",
+    "@types/cors": "^2.8.19",
+    "@types/express": "^5.0.3",
+    "@types/node": "^22.15.0",
+    "@types/pg": "^8.15.0",
+    "drizzle-kit": "^0.31.4",
+    "tsup": "8.5.0",
+    "tsx": "^4.20.0",
+    "typescript": "~5.9.3",
+    "vitest": "3.2.4"
+  }
+}

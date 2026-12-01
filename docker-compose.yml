@@ -1,0 +1,21 @@
+# Local PostgreSQL with pgvector. Start with: docker compose up -d db
+services:
+  db:
+    image: pgvector/pgvector:pg17
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: interval
+      POSTGRES_PASSWORD: interval
+      POSTGRES_DB: interval
+    ports:
+      - "5433:5432"
+    volumes:
+      - interval-pg:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U interval -d interval"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+volumes:
+  interval-pg:

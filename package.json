@@ -1,0 +1,32 @@
+{
+  "name": "interval",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Interval \u2014 what did I miss in the tech world?",
+  "packageManager": "pnpm@10.11.1",
+  "engines": {
+    "node": ">=20.10"
+  },
+  "scripts": {
+    "dev": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @interval/server dev\" \"pnpm --filter @interval/web dev\"",
+    "dev:api": "pnpm --filter @interval/server dev",
+    "dev:web": "pnpm --filter @interval/web dev",
+    "build": "pnpm -r build",
+    "start": "concurrently -k -n api,web -c blue,magenta \"pnpm --filter @interval/server start\" \"pnpm --filter @interval/web start\"",
+    "typecheck": "pnpm -r typecheck",
+    "db:generate": "pnpm --filter @interval/server db:generate",
+    "db:migrate": "pnpm --filter @interval/server db:migrate",
+    "db:seed": "pnpm --filter @interval/server db:seed",
+    "db:clear-demo": "pnpm --filter @interval/server db:clear-demo",
+    "ingest": "pnpm --filter @interval/server ingest",
+    "db:reprocess": "pnpm --filter @interval/server db:reprocess",
+    "test": "pnpm -r --if-present test",
+    "backfill": "pnpm --filter @interval/server backfill",
+    "smoke": "pnpm --filter @interval/server smoke",
+    "verify:prod": "node scripts/verify-prod-install.mjs",
+    "check": "pnpm typecheck && pnpm test && pnpm build && pnpm smoke"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.0"
+  }
+}
