@@ -13,6 +13,7 @@ import { Logo } from "./logo";
 import { ThemeToggle } from "./theme-toggle";
 import { FreshnessIndicator } from "./freshness";
 import { useCommandPalette } from "./command-palette";
+import { AccountMenu } from "@/components/account/account-menu";
 
 /** Category links keep the active time range so switching sections never loses context. */
 function useCategoryHref() {
@@ -127,6 +128,7 @@ export function SiteHeader() {
             <CategoryMenu />
           </Suspense>
           <ThemeToggle />
+          <AccountMenu />
         </div>
       </div>
     </header>

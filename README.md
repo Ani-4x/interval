@@ -10,6 +10,8 @@ channels. It merges duplicate coverage into single developments, ranks them, and
 - **The Feed**: ranked, filterable (category / topic) and sortable (top / latest / most covered), with pagination.
 - **Timeline**: chronological, day by day, with an activity scrubber.
 - **Search**: across stories, companies, technologies and sources (⌘K / `/` anywhere, plus a full results page).
+- **Optional accounts**: passwordless (magic-link) sign-in for saved stories, followed sources ("My sources" feed
+  filter), keyword alerts by email, and a daily/weekly newsletter. Everything else works without an account.
 - **Live data freshness**: the nav indicator and ticker reflect the real ingestion status; `/sources` shows per-source health
   and how much history is actually stored.
 
@@ -108,6 +110,8 @@ packages/shared/         Types, categories and time-range logic shared by both a
 - `briefings`: cached briefings, keyed by window and a fingerprint of their inputs. `ingestion_runs`: run history
   with per-source results.
 - `job_locks`: the ingestion lease (single-flight across processes). `backfill_state`: resumable backfill progress.
+- Accounts (optional): `users`, `login_tokens` (SHA-256 of single-use magic-link tokens), `sessions` (SHA-256 of the
+  session cookie), `saved_stories`, `user_sources` (followed source slugs), `alerts`.
 
 ### Duplicate detection
 
@@ -146,7 +150,7 @@ All list endpoints accept `range=24h|7d|14d|30d|90d|custom` (with `from`/`to` as
 | Endpoint | Description |
 |---|---|
 | `GET /api/overview` | Stats, category mix, histogram, featured stories, latest headlines |
-| `GET /api/stories?category&topic&q&sort&limit&offset` | Ranked feed (paginated) |
+| `GET /api/stories?category&topic&q&sources&sort&limit&offset` | Ranked feed (paginated); `sources` = comma-separated slugs |
 | `GET /api/stories/:id` | Story with all source articles and related stories |
 | `GET /api/briefing` | AI or compiled briefing for the range |
 | `GET /api/trending` | Trending entities with change vs. previous period and sparklines |
@@ -156,6 +160,23 @@ All list endpoints accept `range=24h|7d|14d|30d|90d|custom` (with `from`/`to` as
 | `GET /api/health` | Liveness (also `/api/health/live`) |
 | `GET /api/ready` | Readiness: database reachable and all migrations applied, else 503 (also `/api/health/ready`) |
 | `POST /api/admin/ingest` | Trigger a run (needs `ADMIN_TOKEN`; disabled otherwise; rate-limited) |
+
+**Accounts.** Sign-in is a magic link: `POST /api/auth/request {email, name?, next?}` emails a single-use link to
+`/auth/verify`, whose page calls `POST /api/auth/verify {token}` (an explicit click, so mail scanners can't use up the
+token). That creates the account on first use and sets an `HttpOnly; SameSite=Lax` session cookie. Every
+state-changing account request must send `X-Interval-Client: 1` (CSRF guard), and account responses are
+`private, no-store`.
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/auth/request` · `/auth/verify` · `/auth/logout` | Magic-link sign-in (10 req/min per IP, 1 link per 30 s per address) |
+| `GET /api/me` · `PATCH /api/me {name, newsletter}` · `DELETE /api/me` | Current user (`{user: null}` when signed out), profile, account deletion |
+| `GET /api/me/saved` · `PUT`/`DELETE /api/me/saved/:id` | Saved stories |
+| `GET`/`PUT /api/me/sources {slugs}` | Followed sources |
+| `GET`/`POST /api/me/alerts` · `PATCH`/`DELETE /api/me/alerts/:id` | Keyword alerts (up to 20), emailed after collection runs |
+| `POST /api/unsubscribe {token}` | One-click unsubscribe from the newsletter and all alerts (link in every email) |
+
+Email goes through SMTP (`SMTP_*`, see `.env.example`). Without `SMTP_HOST`, emails are logged to the API console.
 
 Range responses also include `meta.coverage` (`completeFrom`, `partial`, `backfilledSources`); see below.
 

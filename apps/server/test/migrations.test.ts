@@ -15,7 +15,10 @@ describe("migrations on a clean database", () => {
     await runMigrations();
     const db = await getDb();
     const tables = await queryRows<{ t: string }>(db, sql`select table_name as t from information_schema.tables where table_schema = 'public' order by 1`);
-    expect(tables.map((r) => r.t)).toEqual(["articles", "backfill_state", "briefings", "clusters", "ingestion_runs", "job_locks", "sources"]);
+    expect(tables.map((r) => r.t)).toEqual([
+      "alerts", "articles", "backfill_state", "briefings", "clusters", "ingestion_runs", "job_locks",
+      "login_tokens", "saved_stories", "sessions", "sources", "user_sources", "users",
+    ]);
     const [ext] = await queryRows<{ n: number }>(db, sql`select count(*)::int as n from pg_extension where extname = 'vector'`);
     expect(ext!.n).toBe(1);
     const indexes = await queryRows<{ i: string }>(db, sql`select indexname as i from pg_indexes where schemaname = 'public'`);

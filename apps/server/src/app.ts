@@ -6,6 +6,7 @@ import type { ApiErrorBody } from "@interval/shared";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { apiRouter, HttpError } from "./api/routes";
+import { accountRouter } from "./api/account-routes";
 import { parseTrustProxy } from "./api/rate-limit";
 
 /** Builds the Express app (no listening, no scheduler), so tests can serve it on an ephemeral port. */
@@ -20,6 +21,8 @@ export function createApp(): Express {
   app.use(express.json({ limit: "50kb" }));
 
   app.use("/api", apiRouter());
+  // Optional accounts; mounted after apiRouter so its global rate limit also covers these routes.
+  app.use("/api", accountRouter());
 
   app.use((_req: Request, res: Response) => {
     const body: ApiErrorBody = { error: { code: "not_found", message: "Route not found" } };

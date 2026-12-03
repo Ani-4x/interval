@@ -24,12 +24,14 @@ export interface StoryFilters {
   category?: CategoryId;
   topic?: string;
   q?: string;
+  /** Only stories covered by at least one of these source slugs ("My sources"). */
+  sources?: string[];
   sort: StorySort;
   limit: number;
   offset: number;
 }
 
-function searchPredicate(q: string): SQL {
+export function searchPredicate(q: string): SQL {
   const like = `%${q.replace(/[%_\\]/g, (m) => `\\${m}`)}%`;
   return sql`(
     c.search_vector @@ websearch_to_tsquery('english', ${q})
@@ -39,11 +41,19 @@ function searchPredicate(q: string): SQL {
   )`;
 }
 
+/** Stories with at least one article from the given sources. An empty list matches nothing. */
+export function sourcesPredicate(slugs: string[]): SQL {
+  if (slugs.length === 0) return sql`false`;
+  return sql`exists (select 1 from articles a join sources s on s.id = a.source_id
+    where a.cluster_id = c.id and s.slug in (${sql.join(slugs.map((x) => sql`${x}`), sql`, `)}))`;
+}
+
 async function buildWhere(f: Omit<StoryFilters, "sort" | "limit" | "offset">): Promise<SQL> {
   const parts: SQL[] = [inWindow(f.window), await visibilityFilter()];
   if (f.category) parts.push(sql`c.category = ${f.category}`);
   if (f.topic) parts.push(sql`${entityKey(f.topic)} = any(c.entity_keys)`);
   if (f.q) parts.push(searchPredicate(f.q));
+  if (f.sources) parts.push(sourcesPredicate(f.sources));
   return sql.join(parts, sql` and `);
 }
 

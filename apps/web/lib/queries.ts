@@ -43,7 +43,7 @@ const PAGE = 12;
 
 export function useStoryFeed(p: Omit<StoryListParams, "offset" | "limit">) {
   return useInfiniteQuery({
-    queryKey: ["stories", ...rangeKey(p), p.category ?? "", p.topic ?? "", p.q ?? "", p.sort ?? "top"],
+    queryKey: ["stories", ...rangeKey(p), p.category ?? "", p.topic ?? "", p.q ?? "", p.sort ?? "top", p.sources?.join(",") ?? ""],
     queryFn: ({ pageParam, signal }) => api.stories({ ...p, limit: PAGE, offset: pageParam }, signal),
     initialPageParam: 0,
     getNextPageParam: (last) => last.nextOffset ?? undefined,

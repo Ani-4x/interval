@@ -60,6 +60,7 @@ export function Dashboard() {
         category={state.category}
         topic={state.topic}
         sort={state.sort}
+        mine={state.mine}
         counts={overview.data?.categories}
         onChange={(patch) => update(patch)}
       />

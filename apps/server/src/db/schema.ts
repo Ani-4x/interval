@@ -6,6 +6,7 @@ import {
   integer,
   jsonb,
   pgTable,
+  primaryKey,
   real,
   serial,
   text,
@@ -196,6 +197,102 @@ export const backfillState = pgTable("backfill_state", {
   error: text("error"),
   updatedAt: tstz("updated_at").notNull().defaultNow(),
 });
+
+// ── Optional accounts (personalization) ─────────────────────────────────────
+
+export const users = pgTable("users", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  /** Lower-cased, trimmed. */
+  email: text("email").notNull().unique(),
+  name: text("name"),
+  /** off | daily | weekly */
+  newsletter: text("newsletter").notNull().default("off"),
+  /** When the newsletter was last sent (or, before the first send, when it was turned on). */
+  newsletterSentAt: tstz("newsletter_sent_at"),
+  /** Secret for one-click unsubscribe links in emails. */
+  unsubscribeToken: text("unsubscribe_token").notNull().unique(),
+  createdAt: tstz("created_at").notNull().defaultNow(),
+  lastLoginAt: tstz("last_login_at"),
+});
+
+/** Single-use magic-link tokens; only the SHA-256 of the token is stored. */
+export const loginTokens = pgTable(
+  "login_tokens",
+  {
+    tokenHash: text("token_hash").primaryKey(),
+    email: text("email").notNull(),
+    name: text("name"),
+    expiresAt: tstz("expires_at").notNull(),
+    usedAt: tstz("used_at"),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("login_tokens_email_idx").on(t.email, t.createdAt)],
+);
+
+/** Sessions keyed by the SHA-256 of the cookie value. */
+export const sessions = pgTable(
+  "sessions",
+  {
+    id: text("id").primaryKey(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    expiresAt: tstz("expires_at").notNull(),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+    lastSeenAt: tstz("last_seen_at").notNull().defaultNow(),
+  },
+  (t) => [index("sessions_user_idx").on(t.userId)],
+);
+
+export const savedStories = pgTable(
+  "saved_stories",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    clusterId: uuid("cluster_id")
+      .notNull()
+      .references(() => clusters.id, { onDelete: "cascade" }),
+    savedAt: tstz("saved_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.clusterId] }), index("saved_stories_user_idx").on(t.userId, t.savedAt)],
+);
+
+/** The user's followed sources ("My sources"), by source slug so it survives catalog re-syncs. */
+export const userSources = pgTable(
+  "user_sources",
+  {
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    sourceSlug: text("source_slug").notNull(),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+  },
+  (t) => [primaryKey({ columns: [t.userId, t.sourceSlug] })],
+);
+
+/** Keyword/company/topic alerts, checked after each ingestion run. */
+export const alerts = pgTable(
+  "alerts",
+  {
+    id: uuid("id").primaryKey().defaultRandom(),
+    userId: uuid("user_id")
+      .notNull()
+      .references(() => users.id, { onDelete: "cascade" }),
+    query: text("query").notNull(),
+    category: text("category").$type<CategoryId>(),
+    enabled: boolean("enabled").notNull().default(true),
+    /** Stories collected after this instant are candidates for the next notification. */
+    checkedAt: tstz("checked_at").notNull().defaultNow(),
+    lastNotifiedAt: tstz("last_notified_at"),
+    lastMatchCount: integer("last_match_count").notNull().default(0),
+    createdAt: tstz("created_at").notNull().defaultNow(),
+  },
+  (t) => [index("alerts_user_idx").on(t.userId), index("alerts_enabled_idx").on(t.enabled)],
+);
+
+export type UserRow = typeof users.$inferSelect;
+export type AlertRow = typeof alerts.$inferSelect;
 
 export type SourceRow = typeof sources.$inferSelect;
 export type ClusterRow = typeof clusters.$inferSelect;

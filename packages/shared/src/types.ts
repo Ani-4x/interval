@@ -260,3 +260,53 @@ export interface StatusResponse {
 export interface ApiErrorBody {
   error: { code: string; message: string };
 }
+
+// ── Optional accounts ───────────────────────────────────────────────────────
+
+export const NEWSLETTER_FREQUENCIES = ["off", "daily", "weekly"] as const;
+export type NewsletterFrequency = (typeof NEWSLETTER_FREQUENCIES)[number];
+
+export interface AccountUser {
+  id: string;
+  email: string;
+  name: string | null;
+  newsletter: NewsletterFrequency;
+  createdAt: string;
+}
+
+export interface MeResponse {
+  user: AccountUser | null;
+}
+
+export interface LoginLinkResponse {
+  ok: true;
+  /** Only in local development without SMTP: the sign-in link, so it can be opened directly. */
+  devLink?: string;
+}
+
+export interface SavedStory {
+  story: Story;
+  savedAt: string;
+}
+
+export interface SavedStoriesResponse {
+  items: SavedStory[];
+}
+
+export interface MySourcesResponse {
+  slugs: string[];
+}
+
+export interface UserAlert {
+  id: string;
+  query: string;
+  category: CategoryId | null;
+  enabled: boolean;
+  lastNotifiedAt: string | null;
+  lastMatchCount: number;
+  createdAt: string;
+}
+
+export interface AlertsResponse {
+  alerts: UserAlert[];
+}
