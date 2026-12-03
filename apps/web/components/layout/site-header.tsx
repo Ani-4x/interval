@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { CATEGORY_ICONS, categoryStyle } from "@/lib/categories";
 import { cn } from "@/lib/utils";
 import { Logo } from "./logo";
+import { AccountMenu } from "./account-menu";
 import { ThemeToggle } from "./theme-toggle";
 import { FreshnessIndicator } from "./freshness";
 import { useCommandPalette } from "./command-palette";
@@ -127,6 +128,7 @@ export function SiteHeader() {
             <CategoryMenu />
           </Suspense>
           <ThemeToggle />
+          <AccountMenu />
         </div>
       </div>
     </header>

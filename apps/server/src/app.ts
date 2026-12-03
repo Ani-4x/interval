@@ -6,6 +6,7 @@ import type { ApiErrorBody } from "@interval/shared";
 import { env } from "./config/env";
 import { logger } from "./lib/logger";
 import { apiRouter, HttpError } from "./api/routes";
+import { authRouter } from "./api/auth";
 import { parseTrustProxy } from "./api/rate-limit";
 
 /** Builds the Express app (no listening, no scheduler), so tests can serve it on an ephemeral port. */
@@ -19,6 +20,7 @@ export function createApp(): Express {
   app.use(compression());
   app.use(express.json({ limit: "50kb" }));
 
+  app.use("/api/auth", authRouter());
   app.use("/api", apiRouter());
 
   app.use((_req: Request, res: Response) => {

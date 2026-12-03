@@ -202,3 +202,15 @@ export type ClusterRow = typeof clusters.$inferSelect;
 export type ArticleRow = typeof articles.$inferSelect;
 export type NewArticle = typeof articles.$inferInsert;
 export type NewCluster = typeof clusters.$inferInsert;
+
+export const accounts = pgTable("accounts", {
+  id: uuid("id").primaryKey().defaultRandom(),
+  email: text("email").notNull().unique(),
+  passwordHash: text("password_hash").notNull(),
+});
+
+export const sessions = pgTable("sessions", {
+  tokenHash: text("token_hash").primaryKey(),
+  accountId: uuid("account_id").notNull().references(() => accounts.id, { onDelete: "cascade" }),
+  expiresAt: tstz("expires_at").notNull(),
+}, (table) => [index("sessions_expires_at_idx").on(table.expiresAt)]);

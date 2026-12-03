@@ -25,10 +25,10 @@ export class ApiError extends Error {
   }
 }
 
-async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
+async function get<T>(path: string, signal?: AbortSignal, options?: RequestInit): Promise<T> {
   let res: Response;
   try {
-    res = await fetch(`/api${path}`, { signal, headers: { accept: "application/json" } });
+    res = await fetch(`/api${path}`, options ?? { signal, headers: { accept: "application/json" } });
   } catch (err) {
     if ((err as Error).name === "AbortError") throw err;
     throw new ApiError(0, "network", "Can't reach the Interval API. Is the server running?");
@@ -45,6 +45,18 @@ async function get<T>(path: string, signal?: AbortSignal): Promise<T> {
     throw new ApiError(res.status, body?.error.code ?? "http_error", message);
   }
   return (await res.json()) as T;
+}
+
+interface AuthResponse {
+  user: { id: string; email: string } | null;
+}
+
+function changeSession(action: "login" | "signup" | "logout", credentials?: { email: string; password: string }) {
+  return get<AuthResponse>(`/auth/${action}`, undefined, {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "X-Interval-Auth": "1" },
+    body: JSON.stringify(credentials ?? {}),
+  });
 }
 
 export interface StoryListParams extends RangeQuery {
@@ -68,6 +80,8 @@ function storyQuery(p: StoryListParams): string {
 }
 
 export const api = {
+  session: (signal?: AbortSignal) => get<AuthResponse>("/auth/session", signal),
+  changeSession,
   overview: (r: RangeQuery, s?: AbortSignal) => get<OverviewResponse>(`/overview?${toQueryString(r)}`, s),
   briefing: (r: RangeQuery, s?: AbortSignal) => get<BriefingResponse>(`/briefing?${toQueryString(r)}`, s),
   trending: (r: RangeQuery, s?: AbortSignal) => get<TrendingResponse>(`/trending?${toQueryString(r)}`, s),
