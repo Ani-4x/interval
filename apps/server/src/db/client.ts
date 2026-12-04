@@ -119,8 +119,12 @@ async function connectPglite(): Promise<Connection> {
   const db = drizzle(client, { schema });
 
   let saving: Promise<void> | null = null;
-  const persist = async () => {
-    if (saving) return saving;
+  const persist = async (): Promise<void> => {
+    // A write may have committed after an in-flight snapshot was taken.
+    if (saving) {
+      await saving.catch(() => {});
+      return persist();
+    }
     saving = (async () => {
       const blob = await client.dumpDataDir("gzip");
       const tmp = `${file}.tmp`;

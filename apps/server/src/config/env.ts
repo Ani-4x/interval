@@ -96,6 +96,26 @@ const schema = z.object({
 
   ADMIN_TOKEN: optionalString,
 
+  // ── Optional accounts (magic-link sign-in, alerts, newsletter) ──
+  /** Public URL of the web app; used for links in emails (sign-in, story, unsubscribe). */
+  APP_URL: z.string().url().default("http://localhost:3000"),
+  SESSION_DAYS: z.coerce.number().int().min(1).max(365).default(30),
+  LOGIN_TOKEN_MINUTES: z.coerce.number().int().min(1).max(120).default(15),
+  RATE_LIMIT_AUTH_PER_MIN: z.coerce.number().int().min(0).default(10),
+  /** SMTP delivery. Without SMTP_HOST, emails are written to the API log instead of being sent. */
+  SMTP_HOST: optionalString,
+  SMTP_PORT: z.coerce.number().int().min(1).default(587),
+  /** true = TLS from the start (port 465); false = STARTTLS when offered. */
+  SMTP_SECURE: bool(false),
+  SMTP_USER: optionalString,
+  SMTP_PASS: optionalString,
+  MAIL_FROM: z.string().default("Interval <no-reply@interval.local>"),
+  /** Hourly check that sends due daily/weekly newsletters. */
+  NEWSLETTER_ENABLED: bool(true),
+  NEWSLETTER_CRON: z.string().default("5 * * * *"),
+  /** Alert emails after ingestion runs. */
+  ALERTS_ENABLED: bool(true),
+
   LLM_PROVIDER: z.enum(["auto", "anthropic", "openai", "none"]).default("auto"),
   LLM_MODEL: optionalString,
   LLM_EFFORT: z.enum(["low", "medium", "high"]).default("low"),

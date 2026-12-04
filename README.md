@@ -10,6 +10,8 @@ channels. It merges duplicate coverage into single developments, ranks them, and
 - **The Feed**: ranked, filterable (category / topic) and sortable (top / latest / most covered), with pagination.
 - **Timeline**: chronological, day by day, with an activity scrubber.
 - **Search**: across stories, companies, technologies and sources (⌘K / `/` anywhere, plus a full results page).
+- **Optional accounts**: sign in with a password or an emailed one-time link, for saved stories, followed sources ("My sources" feed
+  filter), keyword alerts by email, and a daily/weekly newsletter. Everything else works without an account.
 - **Live data freshness**: the nav indicator and ticker reflect the real ingestion status; `/sources` shows per-source health
   and how much history is actually stored.
 
@@ -108,6 +110,9 @@ packages/shared/         Types, categories and time-range logic shared by both a
 - `briefings`: cached briefings, keyed by window and a fingerprint of their inputs. `ingestion_runs`: run history
   with per-source results.
 - `job_locks`: the ingestion lease (single-flight across processes). `backfill_state`: resumable backfill progress.
+- Accounts (optional): `accounts` (email, optional scrypt password hash, email-verified time, preferences),
+  `login_tokens` (SHA-256 of single-use emailed-link tokens), `sessions` (SHA-256 of the session cookie),
+  `saved_stories`, `user_sources` (followed source slugs), `alerts`.
 
 ### Duplicate detection
 
@@ -146,7 +151,7 @@ All list endpoints accept `range=24h|7d|14d|30d|90d|custom` (with `from`/`to` as
 | Endpoint | Description |
 |---|---|
 | `GET /api/overview` | Stats, category mix, histogram, featured stories, latest headlines |
-| `GET /api/stories?category&topic&q&sort&limit&offset` | Ranked feed (paginated) |
+| `GET /api/stories?category&topic&q&sources&sort&limit&offset` | Ranked feed (paginated); `sources` = comma-separated slugs |
 | `GET /api/stories/:id` | Story with all source articles and related stories |
 | `GET /api/briefing` | AI or compiled briefing for the range |
 | `GET /api/trending` | Trending entities with change vs. previous period and sparklines |
@@ -156,6 +161,37 @@ All list endpoints accept `range=24h|7d|14d|30d|90d|custom` (with `from`/`to` as
 | `GET /api/health` | Liveness (also `/api/health/live`) |
 | `GET /api/ready` | Readiness: database reachable and all migrations applied, else 503 (also `/api/health/ready`) |
 | `POST /api/admin/ingest` | Trigger a run (needs `ADMIN_TOKEN`; disabled otherwise; rate-limited) |
+
+**Accounts.** There are two ways in, and one account per email address:
+
+- **Password**: `POST /api/auth/signup {email, password, name?}` or `POST /api/auth/login {email, password}`.
+  Passwords are 12–128 characters, hashed with scrypt. A password sign-up doesn't prove the address, so it starts
+  unverified and we email a confirmation link.
+- **Emailed link**: `POST /api/auth/request {email, name?, next?}` emails a single-use link to `/auth/verify`, whose
+  page calls `POST /api/auth/verify {token}` (an explicit click, so mail scanners can't use up the token). This
+  creates the account on first use, marks the address verified, and doubles as "forgot password".
+
+Alerts and newsletters only go to verified addresses. If someone registers an address with a password and the real
+owner then signs in by link, that password is removed and its sessions are signed out. A signed-in account can set
+or change its password with `PUT /api/me/password`, which signs out its other sessions.
+
+Every sign-in sets an `HttpOnly; SameSite=Lax` session cookie. State-changing account requests must send
+`X-Interval-Client: 1` and, when the browser reports it, `Sec-Fetch-Site: same-origin` (CSRF guard). Account
+responses are `private, no-store`.
+
+| Endpoint | Description |
+|---|---|
+| `POST /api/auth/signup` · `/auth/login` | Password sign-up and sign-in (15 attempts per 15 min per IP) |
+| `POST /api/auth/request` · `/auth/verify` | Emailed-link sign-in (10 req/min per IP, 1 link per 30 s per address) |
+| `POST /api/auth/logout` | Sign out this session |
+| `GET /api/me` · `PATCH /api/me {name, newsletter}` · `DELETE /api/me` | Current account (`{user: null}` when signed out), profile, account deletion |
+| `PUT /api/me/password {password}` · `POST /api/me/verify-email` | Set or change the password; resend the email confirmation link |
+| `GET /api/me/saved` · `PUT`/`DELETE /api/me/saved/:id` | Saved stories |
+| `GET`/`PUT /api/me/sources {slugs}` | Followed sources |
+| `GET`/`POST /api/me/alerts` · `PATCH`/`DELETE /api/me/alerts/:id` | Keyword alerts (up to 20), emailed after collection runs |
+| `POST /api/unsubscribe {token}` | One-click unsubscribe from the newsletter and all alerts (link in every email) |
+
+Email goes through SMTP (`SMTP_*`, see `.env.example`). Without `SMTP_HOST`, emails are logged to the API console.
 
 Range responses also include `meta.coverage` (`completeFrom`, `partial`, `backfilledSources`); see below.
 
