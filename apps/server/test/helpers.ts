@@ -19,7 +19,7 @@ export async function resetDb() {
   }
   const db = await getDb();
   await db.execute(
-    sql`truncate table articles, clusters, sources, briefings, ingestion_runs, job_locks, backfill_state restart identity cascade`,
+    sql`truncate table accounts, sessions, articles, clusters, sources, briefings, ingestion_runs, job_locks, backfill_state restart identity cascade`,
   );
   invalidateDataModeCache();
   invalidateCoverageCache();
