@@ -82,7 +82,7 @@ function CustomRange({ value, onApply }: { value: RangeQuery; onApply: (from: st
  */
 export function RangeSelector({ value, onChange }: { value: RangeQuery; onChange: (r: RangeQuery) => void }) {
   // Only dashboard data counts; background polling (status, ticker) shouldn't flash the progress bar.
-  const fetching = useIsFetching({ predicate: (q) => !["status", "latest", "search", "story"].includes(String(q.queryKey[0])) }) > 0;
+  const fetching = useIsFetching({ predicate: (q) => !["status", "latest", "search", "story", "me"].includes(String(q.queryKey[0])) }) > 0;
   const [customOpen, setCustomOpen] = useState(false);
   const groupRef = useRef<HTMLDivElement>(null);
   const presets = RANGE_OPTIONS.filter((o) => o.key !== "custom");

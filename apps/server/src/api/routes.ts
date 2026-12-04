@@ -49,7 +49,7 @@ const rangeSchema = z.object({
   to: z.string().max(40).optional(),
 });
 
-function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
+export function parse<T extends z.ZodType>(schema: T, input: unknown): z.infer<T> {
   const r = schema.safeParse(input);
   if (!r.success) throw new HttpError(400, "invalid_request", z.prettifyError(r.error));
   return r.data;
@@ -85,7 +85,7 @@ function safeEqual(a: string, b: string): boolean {
   return x.length === y.length && timingSafeEqual(x, y);
 }
 
-const handler =
+export const handler =
   (fn: (req: Request, res: Response) => Promise<unknown>) => (req: Request, res: Response, next: NextFunction) =>
     fn(req, res).catch(next);
 
@@ -159,6 +159,12 @@ export function apiRouter(): Router {
     category: z.enum(CATEGORY_IDS).optional(),
     topic: z.string().trim().min(1).max(80).optional(),
     q: z.string().trim().min(1).max(120).optional(),
+    /** Comma-separated source slugs ("My sources" feed filter). */
+    sources: z
+      .string()
+      .max(4000)
+      .optional()
+      .transform((v) => (v === undefined ? undefined : [...new Set(v.split(",").map((x) => x.trim()).filter(Boolean))].slice(0, 200))),
     sort: z.enum(["top", "latest", "coverage"]).default("top"),
     limit: z.coerce.number().int().min(1).max(50).default(20),
     offset: z.coerce.number().int().min(0).max(5000).default(0),

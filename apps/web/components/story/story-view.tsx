@@ -11,6 +11,7 @@ import { compactNumber, fullDateTime, hostname } from "@/lib/format";
 import { Skeleton } from "@/components/ui/skeleton";
 import { EmptyState, ErrorState } from "@/components/dashboard/states";
 import { CategoryChip, DemoBadge, TimeStamp } from "./bits";
+import { SaveButton } from "@/components/account/save-button";
 
 export function StoryView({ id, initialData }: { id: string; initialData?: StoryResponse }) {
   const { data, isLoading, isError, error, refetch } = useStory(id, initialData);
@@ -98,14 +99,17 @@ export function StoryView({ id, initialData }: { id: string; initialData?: Story
             )}
           </div>
 
-          <a
-            href={story.primaryUrl}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-8 inline-flex items-center gap-2 bg-fg px-5 py-3 text-[14px] font-medium text-bg transition-opacity hover:opacity-90"
-          >
-            Read on {story.primarySource} <ArrowUpRight className="size-4" aria-hidden />
-          </a>
+          <div className="mt-8 flex flex-wrap items-center gap-3">
+            <a
+              href={story.primaryUrl}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-fg px-5 py-3 text-[14px] font-medium text-bg transition-opacity hover:opacity-90"
+            >
+              Read on {story.primarySource} <ArrowUpRight className="size-4" aria-hidden />
+            </a>
+            <SaveButton story={story} withLabel className="px-4 py-3 text-[14px]" />
+          </div>
 
           <section aria-labelledby="coverage" className="mt-16">
             <h2 id="coverage" className="eyebrow mb-4">

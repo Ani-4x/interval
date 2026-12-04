@@ -9,6 +9,8 @@ export interface DashboardState {
   category?: CategoryId;
   topic?: string;
   sort: StorySort;
+  /** Restrict the feed to the signed-in user's followed sources. */
+  mine?: boolean;
 }
 
 const SORTS: StorySort[] = ["top", "latest", "coverage"];
@@ -39,6 +41,7 @@ export function useDashboardState() {
       category: isCategoryId(category) ? category : undefined,
       topic: params.get("topic")?.slice(0, 80) || undefined,
       sort: sort && SORTS.includes(sort) ? sort : "top",
+      mine: params.get("mine") === "1" || undefined,
     };
   }, [params]);
 
@@ -54,6 +57,7 @@ export function useDashboardState() {
       if (next.category) sp.set("category", next.category);
       if (next.topic) sp.set("topic", next.topic);
       if (next.sort !== "top") sp.set("sort", next.sort);
+      if (next.mine) sp.set("mine", "1");
       const qs = sp.toString();
       startTransition(() => router.replace(qs ? `${pathname}?${qs}` : pathname, { scroll: false }));
     },

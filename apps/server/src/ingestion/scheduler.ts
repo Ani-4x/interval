@@ -9,8 +9,11 @@ import { invalidateCoverageCache } from "../services/coverage";
 import { maybePrune } from "../services/retention";
 import { resolveRange } from "@interval/shared";
 import { runIngestion } from "./pipeline";
+import { processAlerts, sendDueNewsletters } from "../services/personalization";
+import { pruneSessions } from "../services/accounts";
 
 let task: ScheduledTask | null = null;
+let newsletterTask: ScheduledTask | null = null;
 
 export function nextRunAt(): Date | null {
   if (!task) return null;
@@ -36,12 +39,28 @@ export async function runAndWarm(trigger: "cron" | "startup") {
     await maybePrune(await getDb()).catch((err) => logger.warn("Retention pruning failed", err));
     invalidateCoverageCache();
     await warmBriefings();
+    if (env.ALERTS_ENABLED) await processAlerts().catch((err) => logger.warn("Alert processing failed", err));
   } catch (err) {
     logger.error("Scheduled ingestion failed", err);
   }
 }
 
+function startNewsletterSchedule() {
+  if (!env.NEWSLETTER_ENABLED) return;
+  if (!cron.validate(env.NEWSLETTER_CRON)) throw new Error(`Invalid NEWSLETTER_CRON expression: ${env.NEWSLETTER_CRON}`);
+  newsletterTask = cron.schedule(
+    env.NEWSLETTER_CRON,
+    () =>
+      void (async () => {
+        await sendDueNewsletters().catch((err) => logger.warn("Newsletter run failed", err));
+        await pruneSessions().catch((err) => logger.warn("Session pruning failed", err));
+      })(),
+    { name: "newsletter", noOverlap: true },
+  );
+}
+
 export async function startScheduler(): Promise<void> {
+  startNewsletterSchedule();
   if (!env.INGEST_ENABLED) {
     logger.info("Background ingestion disabled (INGEST_ENABLED=false)");
     return;
@@ -66,4 +85,6 @@ export async function startScheduler(): Promise<void> {
 export function stopScheduler(): void {
   task?.stop();
   task = null;
+  newsletterTask?.stop();
+  newsletterTask = null;
 }

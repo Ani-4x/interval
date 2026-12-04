@@ -8,6 +8,7 @@ import { categoryStyle } from "@/lib/categories";
 import { compactNumber } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { CategoryChip, DemoBadge, SourceCount, TimeStamp, useSpotlight } from "./bits";
+import { SaveButton } from "@/components/account/save-button";
 
 /** Feed card: headline, summary, why-it-matters, category, source, timestamps, coverage, original link. */
 export function NewsCard({ story, index = 0, onTopic }: { story: Story; index?: number; onTopic?: (name: string) => void }) {
@@ -94,6 +95,8 @@ export function NewsCard({ story, index = 0, onTopic }: { story: Story; index?: 
             </span>
           )}
         </div>
+        <div className="flex items-center gap-1.5">
+        <SaveButton story={story} />
         <a
           href={story.primaryUrl}
           target="_blank"
@@ -107,6 +110,7 @@ export function NewsCard({ story, index = 0, onTopic }: { story: Story; index?: 
           <ArrowUpRight className="size-3.5 transition-transform group-hover:-translate-y-px group-hover:translate-x-px" aria-hidden />
           <span className="sr-only">(opens {story.primarySource} in a new tab)</span>
         </a>
+        </div>
       </div>
     </motion.article>
   );

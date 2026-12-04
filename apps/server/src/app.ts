@@ -20,8 +20,9 @@ export function createApp(): Express {
   app.use(compression());
   app.use(express.json({ limit: "50kb" }));
 
-  app.use("/api/auth", authRouter());
   app.use("/api", apiRouter());
+  // Optional accounts (/auth, /me, /unsubscribe); mounted after apiRouter so its global rate limit also covers them.
+  app.use("/api", authRouter());
 
   app.use((_req: Request, res: Response) => {
     const body: ApiErrorBody = { error: { code: "not_found", message: "Route not found" } };
