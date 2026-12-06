@@ -17,6 +17,7 @@ beforeAll(async () => {
   // Limits are read when the app is built; keep them small so the test can hit them.
   env.RATE_LIMIT_SEARCH_PER_MIN = 3;
   env.ADMIN_TOKEN = "s3cret-admin-token";
+  env.PROXY_SECRET = "proxy-secret-for-tests";
   const { createApp } = await import("../src/app");
   server = createApp().listen(0, "127.0.0.1");
   await new Promise<void>((resolve) => server.once("listening", () => resolve()));
@@ -118,6 +119,16 @@ describe("REST API (fixture source → ingestion → API)", () => {
     expect((await asClient("198.51.100.20")).status).toBe(200);
   });
 
+  it("takes the client IP from the web proxy only with the right PROXY_SECRET", async () => {
+    const viaProxy = (ip: string, secret: string, xff: string) =>
+      get("/search?q=vector", { "x-interval-proxy-secret": secret, "x-interval-client-ip": ip, "x-forwarded-for": xff });
+    for (let i = 0; i < 3; i++) expect((await viaProxy("192.0.2.50", "proxy-secret-for-tests", "192.0.2.1")).status).toBe(200);
+    // Same visitor, even though the proxy's own address (X-Forwarded-For) changed: limited.
+    expect((await viaProxy("192.0.2.50", "proxy-secret-for-tests", "192.0.2.2")).status).toBe(429);
+    // A wrong secret means the header is ignored: the request counts against its X-Forwarded-For address instead.
+    expect((await viaProxy("192.0.2.50", "wrong-secret", "192.0.2.3")).status).toBe(200);
+  });
+
   it("protects the admin trigger with ADMIN_TOKEN", async () => {
     const post = (auth?: string) => fetch(`${base}/admin/ingest`, { method: "POST", headers: auth ? { authorization: auth } : {} });
     expect((await post()).status).toBe(401);
@@ -132,5 +143,13 @@ describe("REST API (fixture source → ingestion → API)", () => {
     // The lease was held elsewhere, so the triggered run was skipped without recording or fetching anything.
     expect((await db.select().from(ingestionRuns)).length).toBe(runsBefore);
     await db.execute(sql`delete from job_locks`);
+  });
+
+  it("sends due newsletters on the admin trigger", async () => {
+    const post = (auth?: string) => fetch(`${base}/admin/newsletters`, { method: "POST", headers: auth ? { authorization: auth } : {} });
+    expect((await post()).status).toBe(401);
+    const ok = await post("Bearer s3cret-admin-token");
+    expect(ok.status).toBe(200);
+    expect(await ok.json()).toEqual({ sent: 0 });
   });
 });

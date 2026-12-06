@@ -1,0 +1,66 @@
+# Runs Interval's background jobs from GitHub for hosts where the API sleeps between requests (e.g. Render's
+# free plan), where the API's own cron would not fire. See docs/FREE-HOSTING.md.
+#
+# Needs two repository secrets (Settings → Secrets and variables → Actions); without them every run is a no-op:
+#   INTERVAL_API_URL      the API's public URL, e.g. https://interval-api.onrender.com
+#   INTERVAL_ADMIN_TOKEN  the API's ADMIN_TOKEN
+# Optional repository variable INTERVAL_KEEP_WARM=false stops the 10-minute wake-up pings.
+#
+# GitHub may start scheduled runs late (often 5–20 minutes) and pauses schedules in public repositories after
+# 60 days without commits; re-enable it from the Actions tab if that happens.
+name: Scheduled jobs
+
+on:
+  schedule:
+    - cron: "0 * * * *" # collect news + send due newsletters
+    - cron: "30 * * * *" # collect news
+    - cron: "10,20,40,50 * * * *" # keep the API awake so pages load fast
+  workflow_dispatch:
+
+permissions: {}
+
+concurrency:
+  group: scheduled-jobs
+  cancel-in-progress: false
+
+jobs:
+  run:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    env:
+      API_URL: ${{ secrets.INTERVAL_API_URL }}
+      ADMIN_TOKEN: ${{ secrets.INTERVAL_ADMIN_TOKEN }}
+      SCHEDULE: ${{ github.event.schedule }}
+      KEEP_WARM: ${{ vars.INTERVAL_KEEP_WARM }}
+    steps:
+      - name: Run jobs
+        run: |
+          if [ -z "$API_URL" ] || [ -z "$ADMIN_TOKEN" ]; then
+            echo "INTERVAL_API_URL / INTERVAL_ADMIN_TOKEN secrets are not set; nothing to do."
+            exit 0
+          fi
+          api="${API_URL%/}/api"
+          keep_warm_only=false
+          case "$SCHEDULE" in "10,20,40,50 * * * *") keep_warm_only=true ;; esac
+          if [ "$keep_warm_only" = true ] && [ "$KEEP_WARM" = false ]; then
+            echo "Keep-warm pings are disabled (INTERVAL_KEEP_WARM=false)."
+            exit 0
+          fi
+
+          # A sleeping free instance takes up to about a minute to start; /ready waits for the database too.
+          echo "Waking the API…"
+          curl -fsS --retry 8 --retry-delay 15 --retry-all-errors --max-time 60 "$api/ready" -o /dev/null
+          echo "API is ready."
+          [ "$keep_warm_only" = true ] && exit 0
+
+          admin() {
+            curl -fsS --retry 3 --retry-delay 10 --retry-all-errors --max-time 120 -X POST \
+              -H "Authorization: Bearer $ADMIN_TOKEN" "$api/admin/$1"
+            echo
+          }
+          echo "Starting news collection:"
+          admin ingest
+          if [ "$SCHEDULE" = "0 * * * *" ] || [ "$GITHUB_EVENT_NAME" = workflow_dispatch ]; then
+            echo "Sending due newsletters:"
+            admin newsletters
+          fi

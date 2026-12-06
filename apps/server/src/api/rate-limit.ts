@@ -1,3 +1,5 @@
+import { timingSafeEqual } from "node:crypto";
+import { isIP } from "node:net";
 import type { NextFunction, Request, Response } from "express";
 import type { ApiErrorBody } from "@interval/shared";
 
@@ -53,4 +55,27 @@ export function parseTrustProxy(value: string): boolean | number | string {
   if (v === "true") return true;
   if (/^\d+$/.test(v)) return Number(v);
   return v;
+}
+
+export const PROXY_SECRET_HEADER = "x-interval-proxy-secret";
+export const CLIENT_IP_HEADER = "x-interval-client-ip";
+
+/**
+ * Takes the client IP from the web app's /api proxy when the request carries the shared PROXY_SECRET.
+ * For hosts where the number of proxies in front of the API is unknown (Vercel → Render), so TRUST_PROXY
+ * cannot be set reliably. Without the secret (or with a wrong one) the headers are ignored and `req.ip`
+ * keeps following TRUST_PROXY.
+ */
+export function proxyClientIp(secret: string | undefined) {
+  const expected = secret ? Buffer.from(secret) : null;
+  return (req: Request, _res: Response, next: NextFunction) => {
+    if (expected) {
+      const given = Buffer.from(req.get(PROXY_SECRET_HEADER) ?? "");
+      const ip = req.get(CLIENT_IP_HEADER)?.trim();
+      if (given.length === expected.length && timingSafeEqual(given, expected) && ip && isIP(ip)) {
+        Object.defineProperty(req, "ip", { value: ip, configurable: true, enumerable: true });
+      }
+    }
+    next();
+  };
 }

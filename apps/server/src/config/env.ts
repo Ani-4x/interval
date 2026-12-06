@@ -47,6 +47,12 @@ const schema = z.object({
    * IPs/CIDRs are also accepted; `false` disables X-Forwarded-For handling.
    */
   TRUST_PROXY: z.string().default("loopback"),
+  /**
+   * Shared secret with the web app's /api proxy. When set, a request carrying it in `x-interval-proxy-secret`
+   * is rate-limited by the visitor IP the proxy forwards in `x-interval-client-ip`, whatever proxies sit in
+   * between (e.g. Vercel → Render). Use a long random value and set the same value on the web app.
+   */
+  PROXY_SECRET: optionalString,
   LOG_FORMAT: z.enum(["text", "json"]).default("text"),
   SHUTDOWN_TIMEOUT_MS: z.coerce.number().int().min(0).default(25_000),
   RATE_LIMIT_API_PER_MIN: z.coerce.number().int().min(0).default(300),

@@ -37,7 +37,8 @@ Longer windows (30/90 days) fill up as Interval keeps running. To get history fo
 [Historical coverage](#historical-coverage) for exactly what can be backfilled.
 
 **Production:** build, configure, migrate, run behind HTTPS, back up and monitor as described in
-[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md).
+[docs/DEPLOYMENT.md](docs/DEPLOYMENT.md). No server? [docs/FREE-HOSTING.md](docs/FREE-HOSTING.md) runs it on free
+plans (Vercel, Render, Neon, Resend, GitHub Actions).
 
 ### Using PostgreSQL (recommended for production)
 
@@ -160,7 +161,8 @@ All list endpoints accept `range=24h|7d|14d|30d|90d|custom` (with `from`/`to` as
 | `GET /api/status` | Freshness, last/next run, per-source health (failure streaks, retries), coverage, operational `health` |
 | `GET /api/health` | Liveness (also `/api/health/live`) |
 | `GET /api/ready` | Readiness: database reachable and all migrations applied, else 503 (also `/api/health/ready`) |
-| `POST /api/admin/ingest` | Trigger a run (needs `ADMIN_TOKEN`; disabled otherwise; rate-limited) |
+| `POST /api/admin/ingest` | Trigger a run, then pruning, briefings and alert emails (needs `ADMIN_TOKEN`; disabled otherwise; rate-limited) |
+| `POST /api/admin/newsletters` | Send due newsletters and prune expired sessions (needs `ADMIN_TOKEN`) |
 
 **Accounts.** There are two ways in, and one account per email address:
 
