@@ -32,7 +32,11 @@ export async function warmBriefings(): Promise<void> {
   }
 }
 
-export async function runAndWarm(trigger: "cron" | "startup") {
+/**
+ * One ingestion run plus everything that follows it: retention pruning, briefing warm-up and alert emails.
+ * Used by the in-process schedule, the startup run and the admin trigger (external schedulers).
+ */
+export async function runAndWarm(trigger: "cron" | "startup" | "manual") {
   try {
     const stats = await runIngestion(trigger);
     if (stats.skipped) return;
@@ -45,16 +49,22 @@ export async function runAndWarm(trigger: "cron" | "startup") {
   }
 }
 
+/**
+ * Sends due newsletters and prunes expired sessions. Safe to call often and from several processes: only
+ * newsletters that are due go out, and a database lease prevents double sending. Returns the number sent.
+ */
+export async function runNewsletterJobs(): Promise<number> {
+  const sent = env.NEWSLETTER_ENABLED ? await sendDueNewsletters().catch((err) => (logger.warn("Newsletter run failed", err), 0)) : 0;
+  await pruneSessions().catch((err) => logger.warn("Session pruning failed", err));
+  return sent;
+}
+
 function startNewsletterSchedule() {
   if (!env.NEWSLETTER_ENABLED) return;
   if (!cron.validate(env.NEWSLETTER_CRON)) throw new Error(`Invalid NEWSLETTER_CRON expression: ${env.NEWSLETTER_CRON}`);
   newsletterTask = cron.schedule(
     env.NEWSLETTER_CRON,
-    () =>
-      void (async () => {
-        await sendDueNewsletters().catch((err) => logger.warn("Newsletter run failed", err));
-        await pruneSessions().catch((err) => logger.warn("Session pruning failed", err));
-      })(),
+    () => void runNewsletterJobs(),
     { name: "newsletter", noOverlap: true },
   );
 }

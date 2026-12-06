@@ -25,8 +25,8 @@ import { aiHealth, getLLM } from "../ai/llm";
 import { checkDatabaseReady, getDb, queryRows } from "../db/client";
 import { ingestionRuns, sources } from "../db/schema";
 import { backfillCapable } from "../ingestion/backfill";
-import { isIngesting, runIngestion } from "../ingestion/pipeline";
-import { nextRunAt } from "../ingestion/scheduler";
+import { isIngesting } from "../ingestion/pipeline";
+import { nextRunAt, runAndWarm, runNewsletterJobs } from "../ingestion/scheduler";
 import { getBriefing } from "../services/briefing";
 import { coverageFor, getCoverage } from "../services/coverage";
 import { currentDataMode, dataModeOf, hasLiveData } from "../services/data-mode";
@@ -83,6 +83,12 @@ function safeEqual(a: string, b: string): boolean {
   const x = Buffer.from(a);
   const y = Buffer.from(b);
   return x.length === y.length && timingSafeEqual(x, y);
+}
+
+/** Admin endpoints are disabled (404) unless ADMIN_TOKEN is set, and need `Authorization: Bearer <token>`. */
+function requireAdmin(req: Request): void {
+  if (!env.ADMIN_TOKEN) throw new HttpError(404, "not_found", "Not found");
+  if (!safeEqual(req.get("authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, "unauthorized", "Invalid admin token");
 }
 
 export const handler =
@@ -310,11 +316,21 @@ export function apiRouter(): Router {
     "/admin/ingest",
     rateLimit({ name: "admin", limit: env.RATE_LIMIT_ADMIN_PER_MIN }),
     handler(async (req, res) => {
-      if (!env.ADMIN_TOKEN) throw new HttpError(404, "not_found", "Not found");
-      if (!safeEqual(req.get("authorization") ?? "", `Bearer ${env.ADMIN_TOKEN}`)) throw new HttpError(401, "unauthorized", "Invalid admin token");
+      requireAdmin(req);
       const alreadyRunning = isIngesting();
-      void runIngestion("manual").catch(() => {});
+      // The full post-run work too (pruning, briefings, alert emails), so an external scheduler can replace cron.
+      void runAndWarm("manual");
       res.status(202).json({ started: !alreadyRunning, running: true });
+    }),
+  );
+
+  // Sends due newsletters and prunes expired sessions; for hosts where the API sleeps between requests.
+  r.post(
+    "/admin/newsletters",
+    rateLimit({ name: "admin", limit: env.RATE_LIMIT_ADMIN_PER_MIN }),
+    handler(async (req, res) => {
+      requireAdmin(req);
+      res.json({ sent: await runNewsletterJobs() });
     }),
   );
 

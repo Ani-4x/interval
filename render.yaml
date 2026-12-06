@@ -1,0 +1,53 @@
+# Render Blueprint for the Interval API on the free plan. See docs/FREE-HOSTING.md.
+# Render → New → Blueprint → pick this repository. Values marked `sync: false` are asked for on creation.
+services:
+  - type: web
+    name: interval-api
+    runtime: node
+    plan: free
+    buildCommand: npx --yes pnpm@10.11.1 install --frozen-lockfile && npx --yes pnpm@10.11.1 --filter @interval/server build
+    # Migrations first, so a failing migration shows up in the deploy log instead of a crash loop.
+    startCommand: cd apps/server && NODE_ENV=production node dist/scripts/migrate.js && NODE_ENV=production node dist/index.js
+    healthCheckPath: /api/health
+    autoDeploy: true
+    envVars:
+      - key: NODE_VERSION
+        value: "22"
+      # Neon connection string, ending in ?sslmode=require
+      - key: DATABASE_URL
+        sync: false
+      # The web app's public URL (links in emails, Secure cookies), e.g. https://interval.vercel.app
+      - key: APP_URL
+        sync: false
+      # Same long random value as PROXY_SECRET on Vercel
+      - key: PROXY_SECRET
+        sync: false
+      # Used by the GitHub "Scheduled jobs" workflow; copy it into the INTERVAL_ADMIN_TOKEN repository secret
+      - key: ADMIN_TOKEN
+        generateValue: true
+      # The API sleeps when idle on the free plan, so collection is triggered from GitHub Actions instead
+      - key: INGEST_ENABLED
+        value: "false"
+      - key: LOG_FORMAT
+        value: json
+      # Keeps the database inside Neon's free storage; raise it on a larger plan
+      - key: RETENTION_DAYS
+        value: "91"
+      # Email through Resend's SMTP relay
+      - key: SMTP_HOST
+        value: smtp.resend.com
+      - key: SMTP_PORT
+        value: "465"
+      - key: SMTP_SECURE
+        value: "true"
+      - key: SMTP_USER
+        value: resend
+      # Resend API key (re_…)
+      - key: SMTP_PASS
+        sync: false
+      # e.g. Interval <no-reply@yourdomain.com>, on a domain verified in Resend
+      - key: MAIL_FROM
+        sync: false
+      # e.g. IntervalNewsBot/0.1 (+https://interval.vercel.app/sources; RSS reader)
+      - key: HTTP_USER_AGENT
+        sync: false

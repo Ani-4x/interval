@@ -14,6 +14,8 @@ Browser ──▶ reverse proxy (Caddy/nginx) ──▶ web (Next.js) ──/api
 
 Only the reverse proxy is exposed publicly. The API binds to `127.0.0.1` and is reached through the web app.
 
+No server of your own? [FREE-HOSTING.md](FREE-HOSTING.md) runs the same code on free hosted plans.
+
 ## 1. Build
 
 Requirements: Node.js 20.10+ (22 recommended), pnpm 10 (`corepack enable`).
