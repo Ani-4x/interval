@@ -120,7 +120,7 @@ export function Feed({ range, category, topic, sort, mine, counts, onChange }: F
       <SectionHeading index="04" kicker="Everything, ranked" title="The Feed" id="feed-title">
         <div className="flex flex-wrap items-center gap-2">
         {user && mySources.data && <MySourcesToggle on={Boolean(sources)} count={slugs.length} onToggle={() => onChange({ mine: !sources })} />}
-        <div role="group" aria-label="Sort stories" className="flex items-center gap-1 rounded-[var(--radius-md)] border border-line p-1">
+        <div role="group" aria-label="Sort stories" className="flex items-center gap-1 rounded-[var(--radius-md)] border border-line p-1 light:border-line-strong light:bg-surface">
           {SORTS.map((s) => (
             <button
               key={s.id}
@@ -139,7 +139,7 @@ export function Feed({ range, category, topic, sort, mine, counts, onChange }: F
         </div>
       </SectionHeading>
 
-      <div className="grid gap-6 lg:grid-cols-[240px_1fr] lg:gap-10">
+      <div className="grid grid-cols-1 gap-6 lg:grid-cols-[240px_1fr] lg:gap-10">
         <aside className="lg:sticky lg:top-36 lg:self-start">
           <CategoryFilter category={category} counts={counts} onSelect={(c) => onChange({ category: c })} />
         </aside>
