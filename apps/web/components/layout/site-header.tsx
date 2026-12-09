@@ -105,7 +105,7 @@ function CategoryMenu() {
 export function SiteHeader() {
   const { open } = useCommandPalette();
   return (
-    <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md">
+    <header className="sticky top-0 z-40 border-b border-line bg-bg/90 backdrop-blur-md light:border-line-strong light:bg-surface/95">
       <div className="mx-auto flex h-16 max-w-[1440px] items-center gap-4 px-4 sm:px-6 lg:px-10">
         <Logo />
         <div className="mx-auto">

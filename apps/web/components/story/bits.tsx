@@ -24,7 +24,7 @@ export function CategoryChip({
     <span
       style={categoryStyle(id)}
       className={cn(
-        "inline-flex items-center gap-1.5 rounded-[4px] bg-[color:color-mix(in_oklab,var(--c)_12%,transparent)] px-1.5 py-0.5 font-mono font-medium uppercase tracking-[0.05em] text-[color:var(--c)]",
+        "inline-flex items-center gap-1.5 rounded-[4px] bg-[color:color-mix(in_oklab,var(--c)_12%,transparent)] px-1.5 py-0.5 font-mono font-medium uppercase tracking-[0.05em] text-[color:var(--c)] light:ring-1 light:ring-inset light:ring-current/35",
         size === "xs" ? "text-[10px]" : "text-[11px]",
         className,
       )}
