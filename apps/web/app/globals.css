@@ -1,39 +1,40 @@
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
+@custom-variant light (&:where(.light, .light *));
 
 /* ───────────────────────────── Tokens ─────────────────────────────
-   Neutral charcoal surfaces, hairline rules, one electric-blue accent.
+   Warm paper and ink in light mode, charcoal surfaces in dark mode.
    Category hues are tuned per theme for contrast. */
 :root {
-  --bg: #f6f6f4;
-  --bg-elev: #efefec;
+  --bg: #f8f6ee;
+  --bg-elev: #f0ede2;
   --surface: #ffffff;
-  --surface-2: #ececea;
-  --fg: #111316;
-  --fg-muted: #4a4f57;
-  --fg-faint: #6b7079;
-  --line: rgba(17, 19, 22, 0.09);
-  --line-strong: rgba(17, 19, 22, 0.17);
-  --accent: #1f5fe0;
-  --accent-2: #1f5fe0;
+  --surface-2: #e8edff;
+  --fg: #111111;
+  --fg-muted: #3c4350;
+  --fg-faint: #555d6b;
+  --line: rgba(17, 17, 17, 0.24);
+  --line-strong: #111111;
+  --accent: #234cce;
+  --accent-2: #234cce;
   --accent-fg: #ffffff;
-  --pop: #1f5fe0;
-  --pop-fg: #ffffff;
-  --hot: #1f5fe0;
+  --pop: #ffdb61;
+  --pop-fg: #111111;
+  --hot: #234cce;
   --shadow-ink: transparent;
   --live: #0f8a4f;
   --warn: #a35f00;
   --danger: #d02f2f;
   --noise-opacity: 0.03;
 
-  --cat-ai: #6d3fd6;
-  --cat-software: #1f5fe0;
-  --cat-opensource: #157a43;
-  --cat-security: #c8322f;
-  --cat-hardware: #9a5a06;
-  --cat-startups: #b0306e;
-  --cat-cloud: #0b7285;
+  --cat-ai: #6033be;
+  --cat-software: #234cce;
+  --cat-opensource: #10653a;
+  --cat-security: #a8272b;
+  --cat-hardware: #815000;
+  --cat-startups: #9a2460;
+  --cat-cloud: #086477;
   --cat-bigtech: #4b5563;
 }
 
@@ -227,6 +228,18 @@
   .spotlight:hover,
   .spotlight:focus-within {
     border-color: color-mix(in oklab, var(--c, var(--accent)) 70%, transparent);
+  }
+
+  .light .spotlight {
+    background: color-mix(in srgb, var(--c, var(--accent)) 5%, var(--surface));
+    transition: background-color 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .light .spotlight:hover,
+  .light .spotlight:focus-within {
+    background: color-mix(in srgb, var(--c, var(--accent)) 9%, var(--surface));
+    border-color: var(--line-strong);
+    box-shadow: 3px 3px 0 var(--line-strong);
   }
 
   .skeleton {

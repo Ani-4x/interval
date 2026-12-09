@@ -131,7 +131,7 @@ export function Hero({
   );
 
   return (
-    <section aria-labelledby="hero-title" className="relative overflow-hidden border-b border-line">
+    <section aria-labelledby="hero-title" className="relative overflow-hidden border-b border-line light:border-line-strong">
       <div className="relative mx-auto grid max-w-[1440px] gap-12 px-4 pb-14 pt-12 sm:px-6 sm:pt-16 lg:grid-cols-[1.25fr_1fr] lg:gap-16 lg:px-10 lg:pb-20 lg:pt-20">
         <div>
           <div className="eyebrow flex flex-wrap items-center gap-3">
@@ -149,7 +149,7 @@ export function Hero({
             <br />
             world
             <br />
-            <span className="text-accent">
+            <span className="text-accent light:bg-pop light:px-2 light:text-pop-fg">
               doesn’t wait.
             </span>
           </h1>
@@ -170,14 +170,12 @@ export function Hero({
               : statItems.map((s) => (
                   <div
                     key={s.label}
-                    className={cn(
-                      "sticker bg-surface p-4",
-                    )}
+                    className={cn("sticker bg-surface p-4", s.primary && "light:bg-pop")}
                   >
                     <dt className={cn("font-mono text-[10px] font-medium uppercase tracking-[0.08em]", "text-faint")}>
                       {s.label}
                     </dt>
-                    <dd className={cn("font-display mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em]", s.primary && "text-accent")}>
+                    <dd className={cn("font-display mt-2 text-[34px] font-semibold leading-none tracking-[-0.03em]", s.primary && "text-accent light:text-pop-fg")}>
                       {s.value >= 10_000 ? compactNumber(s.value) : <AnimatedNumber value={s.value} />}
                     </dd>
                   </div>
@@ -186,7 +184,7 @@ export function Hero({
         </div>
 
         <div className="flex flex-col justify-end">
-          <div className="sticker bg-surface p-5 sm:p-6">
+          <div className="sticker bg-surface p-5 sm:p-6 light:bg-surface-2 light:shadow-[4px_4px_0_var(--line-strong)]">
             {data ? (
               <>
                 <SignalHistogram data={data.histogram} />

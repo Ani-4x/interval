@@ -77,7 +77,7 @@ export function Briefing({ range }: { range: RangeQuery }) {
           transition={{ duration: 0.3 }}
           className="ruled lg:grid-cols-[1.1fr_1fr]"
         >
-          <div className="relative overflow-hidden p-6 sm:p-10 lg:sticky lg:top-36 lg:self-start">
+          <div className="relative overflow-hidden p-6 sm:p-10 lg:sticky lg:top-36 lg:self-start light:bg-surface-2">
             <div className="eyebrow mb-5 text-accent">
               The big picture
             </div>
